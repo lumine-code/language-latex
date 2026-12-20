@@ -11,7 +11,7 @@
   },
   "treeSitter": {
     "parserSource": "github:lumine-code/tree-sitter-latex#7d6e2a28c17c41017d435facc9f4cdfeb91c8e61",
-    "wasmBuildTool": "tree-sitter-cli#v0.27.2",
+    "wasmBuildTool": "tree-sitter-cli#v0.27.3",
     "grammar": "latex.wasm",
     "highlightsQuery": "latex-highlights.scm",
     "foldsQuery": "latex-folds.scm",
