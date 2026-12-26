@@ -1,18 +1,13 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const path = require("path");
 
 describe("LaTeX semantic argument delimiters", () => {
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage(path.resolve(__dirname, "../.."));
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("text.tex.latex"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-latex", "text.tex.latex");
     editor.setSoftWrapped(false);
   });
-
-  afterEach(() => editor?.destroy());
 
   function scopesAt(index) {
     const position = editor.getBuffer().positionForCharacterIndex(index);

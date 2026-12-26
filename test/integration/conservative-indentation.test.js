@@ -1,17 +1,13 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("Conservative latex indentation", () => {
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-latex");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("text.tex.latex"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-latex", "text.tex.latex");
     editor.update({ tabLength: 4, softTabs: true });
     await editor.whenGrammarSettled();
   });
-
-  afterEach(() => editor?.destroy());
 
   for (const [name, source, row, columns] of [
     ["a complete environment", "\\begin{itemize}\\end{itemize}", 0, 0],
