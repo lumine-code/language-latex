@@ -1,11 +1,12 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
 describe("LaTeX semantic argument delimiters", () => {
   let editor;
 
   beforeEach(async () => {
-    jasmine.useRealClock();
-    await lumine.packages.activatePackage(path.resolve(__dirname, ".."));
+    await lumine.packages.activatePackage(path.resolve(__dirname, "../.."));
     editor = await lumine.workspace.open();
     editor.setGrammar(lumine.grammars.grammarForScopeName("text.tex.latex"));
     editor.setSoftWrapped(false);
@@ -27,7 +28,7 @@ describe("LaTeX semantic argument delimiters", () => {
     const { displayLayer } = editor;
     for (let row = 0; row <= editor.getLastBufferRow(); row++) {
       const line = editor.screenLineForScreenRow(row);
-      expect(line.lineText).toBe(editor.lineTextForBufferRow(row));
+      assert.equal(line.lineText, editor.lineTextForBufferRow(row));
       const scopes = [];
       for (const tag of line.tags) {
         if (displayLayer.isOpenTag(tag)) {
@@ -51,16 +52,12 @@ describe("LaTeX semantic argument delimiters", () => {
 
   async function expectArgumentContents(source, scope, contents) {
     editor.setText(source);
-    expect(await editor.whenGrammarSettled())
-      .withContext(source)
-      .toBe(true);
-    expect(editor.languageMode.tree.rootNode.hasError).withContext(source).toBe(false);
+    assert.equal(await editor.whenGrammarSettled(), true, source);
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false, source);
 
     const ranges = contents.map((content) => {
       const start = source.indexOf(content);
-      expect(start)
-        .withContext(content + " in " + source)
-        .toBeGreaterThanOrEqual(0);
+      assert.ok(start >= 0, content + " in " + source);
       return [start, start + content.length];
     });
 
@@ -68,24 +65,22 @@ describe("LaTeX semantic argument delimiters", () => {
     for (let index = 0; index < source.length; index++) {
       if (source[index] === "\n") continue;
       const scopes = scopesAt(index);
-      expect(styleHierarchy(rendered[index]))
-        .withContext(source + " rendered scopes at " + index)
-        .toEqual(styleHierarchy(scopes));
+      assert.deepEqual(
+        styleHierarchy(rendered[index]),
+        styleHierarchy(scopes),
+        source + " rendered scopes at " + index,
+      );
       if (ranges.some(([start, end]) => index >= start && index < end)) {
-        expect(scopes)
-          .withContext(source + " at " + index)
-          .toContain(scope);
-        expect(rendered[index])
-          .withContext(source + " rendered scopes at " + index)
-          .toContain(scope);
+        assert.ok(scopes.includes(scope), source + " at " + index);
+        assert.ok(rendered[index].includes(scope), source + " rendered scopes at " + index);
       }
       if ("{}[]".includes(source[index])) {
-        expect(scopes.at(-1))
-          .withContext(source + " at " + index)
-          .toBe("punctuation.bracket.latex");
-        expect(rendered[index].at(-1))
-          .withContext(source + " rendered scopes at " + index)
-          .toBe("punctuation.bracket.latex");
+        assert.equal(scopes.at(-1), "punctuation.bracket.latex", source + " at " + index);
+        assert.equal(
+          rendered[index].at(-1),
+          "punctuation.bracket.latex",
+          source + " rendered scopes at " + index,
+        );
       }
     }
     return rendered;
@@ -106,7 +101,7 @@ describe("LaTeX semantic argument delimiters", () => {
       ["first:2007", "second_2020", "third-key"],
     );
     await expectArgumentContents(String.raw`\cite{}`, "markup.underline.link.citation.latex", []);
-    expect(scopesAt(1)).toContain("keyword.control.citation.latex");
+    assert.ok(scopesAt(1).includes("keyword.control.citation.latex"));
   });
 
   it("keeps citation braces and list separators outside the underlined key ranges", async () => {
@@ -121,12 +116,8 @@ describe("LaTeX semantic argument delimiters", () => {
       const rendered = await expectArgumentContents(source, scope, keys);
       for (let index = 0; index < source.length; index++) {
         if (!"{},".includes(source[index])) continue;
-        expect(scopesAt(index))
-          .withContext(source + " at " + index)
-          .not.toContain(scope);
-        expect(rendered[index])
-          .withContext(source + " rendered scopes at " + index)
-          .not.toContain(scope);
+        assert.ok(!scopesAt(index).includes(scope), source + " at " + index);
+        assert.ok(!rendered[index].includes(scope), source + " rendered scopes at " + index);
       }
     }
   });
@@ -156,21 +147,17 @@ describe("LaTeX semantic argument delimiters", () => {
     const rendered = await expectArgumentContents(source, scope, ["e:#1"]);
     const tree = editor.languageMode.tree.rootNode;
     const labels = tree.descendantsOfType("label_definition");
-    expect(labels.length).toBe(1);
-    expect(labels[0]?.childForFieldName("name")?.text).toBe("{e:#1}");
+    assert.equal(labels.length, 1);
+    assert.equal(labels[0]?.childForFieldName("name")?.text, "{e:#1}");
     const parameter = source.indexOf("#1");
     for (const index of [parameter, parameter + 1]) {
-      expect(scopesAt(index)).toContain("variable.other.placeholder.latex");
-      expect(rendered[index]).toContain("variable.other.placeholder.latex");
+      assert.ok(scopesAt(index).includes("variable.other.placeholder.latex"));
+      assert.ok(rendered[index].includes("variable.other.placeholder.latex"));
     }
     for (let index = 0; index < source.length; index++) {
       if (!"{}".includes(source[index])) continue;
-      expect(scopesAt(index))
-        .withContext(source + " at " + index)
-        .not.toContain(scope);
-      expect(rendered[index])
-        .withContext(source + " rendered scopes at " + index)
-        .not.toContain(scope);
+      assert.ok(!scopesAt(index).includes(scope), source + " at " + index);
+      assert.ok(!rendered[index].includes(scope), source + " rendered scopes at " + index);
     }
   });
 
@@ -222,12 +209,8 @@ describe("LaTeX semantic argument delimiters", () => {
       let start = source.indexOf(token);
       while (start !== -1) {
         for (let index = start; index < start + token.length; index++) {
-          expect(scopesAt(index).at(-1))
-            .withContext(token + " at " + index)
-            .toBe(scope);
-          expect(rendered[index].at(-1))
-            .withContext(token + " rendered scopes at " + index)
-            .toBe(scope);
+          assert.equal(scopesAt(index).at(-1), scope, token + " at " + index);
+          assert.equal(rendered[index].at(-1), scope, token + " rendered scopes at " + index);
         }
         start = source.indexOf(token, start + token.length);
       }

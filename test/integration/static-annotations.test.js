@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 
 const packagePath = (name) => {
-  const sibling = path.resolve(__dirname, "..", "..", name);
+  const sibling = path.resolve(__dirname, "../../..", name);
   return fs.existsSync(sibling) ? sibling : name;
 };
 
@@ -28,14 +30,14 @@ describe("language-latex static annotation bodies", () => {
     for (const token of ["TODO", "FIXME"]) {
       const position = editor.getBuffer().positionForCharacterIndex(text.indexOf(token));
       const scopes = editor.scopeDescriptorForBufferPosition(position).getScopesArray();
-      expect(scopes).toContain("storage.type.class.todo");
-      expect(scopes).not.toContain("text.todo");
+      assert.ok(scopes.includes("storage.type.class.todo"));
+      assert.ok(!scopes.includes("text.todo"));
     }
     for (const token of ["https://example.com/line", "https://example.com/block"]) {
       const position = editor.getBuffer().positionForCharacterIndex(text.indexOf(token));
       const scopes = editor.scopeDescriptorForBufferPosition(position).getScopesArray();
-      expect(scopes).toContain("markup.underline.link.hyperlink");
-      expect(scopes).not.toContain("text.hyperlink");
+      assert.ok(scopes.includes("markup.underline.link.hyperlink"));
+      assert.ok(!scopes.includes("text.hyperlink"));
     }
   });
 });

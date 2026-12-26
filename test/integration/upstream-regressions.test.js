@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("LaTeX upstream parser regressions", () => {
   let editor;
 
@@ -11,12 +13,12 @@ describe("LaTeX upstream parser regressions", () => {
 
   it("keeps underscores inside label definitions and references", async () => {
     editor.setText("\\label{sec_example}\n\\ref{sec_example}\n");
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
-    expect(root.hasError).toBe(false);
-    expect(root.descendantsOfType("label").map((node) => node.text)).toEqual([
-      "sec_example",
-      "sec_example",
-    ]);
+    assert.equal(root.hasError, false);
+    assert.deepEqual(
+      root.descendantsOfType("label").map((node) => node.text),
+      ["sec_example", "sec_example"],
+    );
   });
 });

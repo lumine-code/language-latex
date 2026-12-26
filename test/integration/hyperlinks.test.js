@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 
@@ -5,7 +7,7 @@ const URI_SCOPE = "markup.underline.link.url.latex";
 const PROSE_SCOPE = "markup.underline.link.hyperlink";
 
 const packagePath = (name) => {
-  const sibling = path.resolve(__dirname, "..", "..", name);
+  const sibling = path.resolve(__dirname, "../../..", name);
   return fs.existsSync(sibling) ? sibling : name;
 };
 
@@ -29,14 +31,16 @@ describe("LaTeX hyperlink ranges", () => {
 
   async function expectRange(source, uri, scope = URI_SCOPE) {
     editor.setText(source);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     const start = source.indexOf(uri);
-    expect(start).toBeGreaterThanOrEqual(0);
+    assert.ok(start >= 0);
     for (let index = 0; index < source.length; index++) {
       const highlighted = scopesAt(index).includes(scope);
-      expect(highlighted)
-        .withContext(`${JSON.stringify(source)} at ${index}`)
-        .toBe(index >= start && index < start + uri.length);
+      assert.equal(
+        highlighted,
+        index >= start && index < start + uri.length,
+        `${JSON.stringify(source)} at ${index}`,
+      );
     }
   }
 
@@ -55,8 +59,11 @@ describe("LaTeX hyperlink ranges", () => {
     ]) {
       await expectRange(source, uri);
       const root = editor.languageMode.tree.rootNode;
-      expect(root.hasError).withContext(source).toBe(false);
-      expect(root.descendantsOfType("uri").map((node) => node.text)).toEqual([uri]);
+      assert.equal(root.hasError, false, source);
+      assert.deepEqual(
+        root.descendantsOfType("uri").map((node) => node.text),
+        [uri],
+      );
     }
   });
 
@@ -96,10 +103,10 @@ describe("LaTeX hyperlink ranges", () => {
     ]) {
       await expectRange(source, uri);
       const root = editor.languageMode.tree.rootNode;
-      expect(root.hasError).withContext(source).toBe(false);
+      assert.equal(root.hasError, false, source);
       const hyperlink = root.descendantsOfType("hyperlink")[0];
-      expect(hyperlink.childForFieldName("options")?.text ?? null).toBe(options);
-      expect(hyperlink.childForFieldName("uri").childForFieldName("uri").text).toBe(uri);
+      assert.equal(hyperlink.childForFieldName("options")?.text ?? null, options);
+      assert.equal(hyperlink.childForFieldName("uri").childForFieldName("uri").text, uri);
     }
   });
 
@@ -111,9 +118,9 @@ describe("LaTeX hyperlink ranges", () => {
       `\\iffalse\n\\href{${uri}}{Visible label}\n\\fi`,
     ]) {
       await expectRange(source, uri, PROSE_SCOPE);
-      expect(editor.languageMode.tree.rootNode.descendantsOfType("uri")).toEqual([]);
+      assert.deepEqual(editor.languageMode.tree.rootNode.descendantsOfType("uri"), []);
       for (let index = 0; index < source.length; index++) {
-        expect(scopesAt(index)).not.toContain(URI_SCOPE);
+        assert.ok(!scopesAt(index).includes(URI_SCOPE));
       }
     }
   });

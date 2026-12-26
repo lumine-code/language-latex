@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("language-latex", () => {
   beforeEach(async () => {
     await lumine.packages.activatePackage("language-latex");
@@ -9,14 +11,14 @@ describe("language-latex", () => {
       .getGrammars()
       .filter((grammar) => grammar.scopeName === "text.tex.latex");
     const types = grammars.map((grammar) => grammar.constructor.name).sort();
-    expect(grammars.length).toBe(1);
-    expect(types).toContain("TreeSitterGrammar");
+    assert.equal(grammars.length, 1);
+    assert.ok(types.includes("TreeSitterGrammar"));
   });
 
   it("loads the companion grammars", () => {
     for (const scopeName of ["text.log.latex"]) {
       const grammar = lumine.grammars.grammarForScopeName(scopeName);
-      expect(grammar).toBeTruthy();
+      assert.ok(grammar);
     }
   });
 
@@ -26,27 +28,30 @@ describe("language-latex", () => {
     lumine.grammars.autoAssignLanguageMode(editor.getBuffer());
     await editor.languageMode.ready;
 
-    expect(editor.getGrammar().scopeName).toBe("text.log.latex");
-    expect(editor.getGrammar().type).toBe("tree-sitter");
-    expect(editor.scopeDescriptorForBufferPosition([1, 2]).getScopesArray()).toContain(
-      "invalid.deprecated.log.latex",
+    assert.equal(editor.getGrammar().scopeName, "text.log.latex");
+    assert.equal(editor.getGrammar().type, "tree-sitter");
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([1, 2])
+        .getScopesArray()
+        .includes("invalid.deprecated.log.latex"),
     );
   });
 
   it("selects a LaTeX grammar for .tex files", () => {
     const grammar = lumine.grammars.selectGrammar("document.tex", "");
-    expect(grammar.scopeName).toBe("text.tex.latex");
+    assert.equal(grammar.scopeName, "text.tex.latex");
   });
 
   it("uses the tree-sitter grammar in an editor", async () => {
     const editor = await lumine.workspace.open("document.tex");
     editor.setText("\\documentclass{article}\n\\begin{document}\nHello\n\\end{document}\n");
     const languageMode = editor.getBuffer().getLanguageMode();
-    expect(languageMode.grammar.scopeName).toBe("text.tex.latex");
+    assert.equal(languageMode.grammar.scopeName, "text.tex.latex");
     if (languageMode.ready) {
       await languageMode.ready;
       const scopes = editor.scopeDescriptorForBufferPosition([0, 1]).getScopesArray();
-      expect(scopes[0]).toBe("text.tex.latex");
+      assert.equal(scopes[0], "text.tex.latex");
     }
   });
 
@@ -78,28 +83,36 @@ describe("language-latex", () => {
       String.raw`\usetikzlibrary{[first]#1,[second]#2}`,
     );
     editor.setText([...commands, String.raw`\section{After includes}`].join("\n"));
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
 
     for (let row = 0; row < commands.length; row++) {
       const command = commands[row];
-      expect(editor.scopeDescriptorForBufferPosition([row, 1]).getScopesArray()).toContain(
-        "keyword.control.import.latex",
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition([row, 1])
+          .getScopesArray()
+          .includes("keyword.control.import.latex"),
       );
       for (let column = command.indexOf("{"); column < command.length; column++) {
         const scopes = editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
         if ("{}".includes(command[column])) {
-          expect(scopes.at(-1))
-            .withContext(`${command} at ${column}: ${scopes.join(", ")}`)
-            .toBe("punctuation.bracket.latex");
+          assert.equal(
+            scopes.at(-1),
+            "punctuation.bracket.latex",
+            `${command} at ${column}: ${scopes.join(", ")}`,
+          );
         } else {
-          expect(scopes).toContain("string.other.path.latex");
+          assert.ok(scopes.includes("string.other.path.latex"));
         }
-        expect(scopes).not.toContain("variable.other.placeholder.latex");
+        assert.ok(!scopes.includes("variable.other.placeholder.latex"));
       }
     }
-    expect(
-      editor.scopeDescriptorForBufferPosition([commands.length, 1]).getScopesArray(),
-    ).toContain("keyword.control.section.latex");
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([commands.length, 1])
+        .getScopesArray()
+        .includes("keyword.control.section.latex"),
+    );
   });
 
   it("highlights bibliography resource patterns containing brackets and hashes", async () => {
@@ -107,17 +120,20 @@ describe("language-latex", () => {
     const path = "refs/[draft]#1*.bib";
     const command = String.raw`\addbibresource[location=local]{${path}}`;
     editor.setText(command);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
 
     const start = command.indexOf("{") + 1;
     for (let column = start; column < start + path.length; column++) {
-      expect(editor.scopeDescriptorForBufferPosition([0, column]).getScopesArray()).toContain(
-        "string.regexp.latex",
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition([0, column])
+          .getScopesArray()
+          .includes("string.regexp.latex"),
       );
     }
     for (const column of [start - 1, start + path.length]) {
       const scopes = editor.scopeDescriptorForBufferPosition([0, column]).getScopesArray();
-      expect(scopes.at(-1)).toBe("punctuation.bracket.latex");
+      assert.equal(scopes.at(-1), "punctuation.bracket.latex");
     }
   });
 
@@ -138,17 +154,26 @@ describe("language-latex", () => {
 
     for (let row = 0; row < commands.length; row++) {
       const scopes = editor.scopeDescriptorForBufferPosition([row, 1]).getScopesArray();
-      expect(scopes).toContain("support.function.latex");
+      assert.ok(scopes.includes("support.function.latex"));
     }
 
-    expect(editor.scopeDescriptorForBufferPosition([0, 12]).getScopesArray()).toContain(
-      "variable.other.counter.latex",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 12])
+        .getScopesArray()
+        .includes("variable.other.counter.latex"),
     );
-    expect(editor.scopeDescriptorForBufferPosition([0, 21]).getScopesArray()).toContain(
-      "variable.other.counter.latex",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 21])
+        .getScopesArray()
+        .includes("variable.other.counter.latex"),
     );
-    expect(editor.scopeDescriptorForBufferPosition([4, 25]).getScopesArray()).toContain(
-      "constant.numeric.latex",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([4, 25])
+        .getScopesArray()
+        .includes("constant.numeric.latex"),
     );
   });
 
@@ -178,10 +203,11 @@ describe("language-latex", () => {
 
     for (let row = 0; row < cases.length; row++) {
       const { nodeType, scope } = cases[row];
-      expect(
+      assert.notEqual(
         editor.getSyntaxNodeAtBufferPosition([row, 1], (node) => node.type === nodeType),
-      ).not.toBeNull();
-      expect(editor.scopeDescriptorForBufferPosition([row, 1]).getScopesArray()).toContain(scope);
+        null,
+      );
+      assert.ok(editor.scopeDescriptorForBufferPosition([row, 1]).getScopesArray().includes(scope));
     }
   });
 
@@ -202,7 +228,7 @@ describe("language-latex", () => {
         "\\end{minipage}",
       ].join("\n"),
     );
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
 
     for (let index = 0; index < items.length; index++) {
       const row = index + 2;
@@ -210,21 +236,27 @@ describe("language-latex", () => {
         [row, 1],
         (node) => node.type === "enum_item",
       );
-      expect(item).not.toBeNull();
+      assert.notEqual(item, null);
       const command = item.childForFieldName("command");
       for (
         let column = command.startPosition.column;
         column < command.endPosition.column;
         column++
       ) {
-        expect(editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray()).toContain(
-          "support.function.latex",
+        assert.ok(
+          editor
+            .scopeDescriptorForBufferPosition([row, column])
+            .getScopesArray()
+            .includes("support.function.latex"),
         );
       }
       for (let column = command.endPosition.column; column < items[index].length; column++) {
-        expect(
-          editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray(),
-        ).not.toContain("support.function.latex");
+        assert.ok(
+          !editor
+            .scopeDescriptorForBufferPosition([row, column])
+            .getScopesArray()
+            .includes("support.function.latex"),
+        );
       }
     }
   });
@@ -247,12 +279,18 @@ describe("language-latex", () => {
     await editor.getBuffer().getLanguageMode().ready;
 
     for (const row of [1, 4, 7]) {
-      expect(editor.scopeDescriptorForBufferPosition([row, 1]).getScopesArray()).toContain(
-        "markup.raw.block.latex",
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition([row, 1])
+          .getScopesArray()
+          .includes("markup.raw.block.latex"),
       );
     }
-    expect(editor.scopeDescriptorForBufferPosition([6, 16]).getScopesArray()).toContain(
-      "storage.modifier.language.python.latex",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([6, 16])
+        .getScopesArray()
+        .includes("storage.modifier.language.python.latex"),
     );
   });
 
@@ -261,22 +299,22 @@ describe("language-latex", () => {
   describe("scoped settings", () => {
     it("soft wraps LaTeX documents", async () => {
       const editor = await lumine.workspace.open("document.tex");
-      expect(editor.getGrammar().scopeName).toBe("text.tex.latex");
-      expect(editor.isSoftWrapped()).toBe(true);
+      assert.equal(editor.getGrammar().scopeName, "text.tex.latex");
+      assert.equal(editor.isSoftWrapped(), true);
     });
 
     it("comments a line with a percent sign", async () => {
       const editor = await lumine.workspace.open("document.tex");
       editor.setText("\\section{Intro}");
       editor.toggleLineCommentsForBufferRows(0, 0);
-      expect(editor.lineTextForBufferRow(0)).toBe("% \\section{Intro}");
+      assert.equal(editor.lineTextForBufferRow(0), "% \\section{Intro}");
     });
 
     it("offers the environment completions", () => {
       const completions = lumine.config.get("editor.completions", {
         scope: [".text.tex.latex"],
       });
-      expect(completions).toContain("itemize");
+      assert.ok(completions.includes("itemize"));
     });
   });
 });
